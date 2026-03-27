@@ -1,36 +1,136 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
-
-## Getting Started
-
-First, run the development server:
+### 1. Clonar e Instalar Dependências
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+# Instalar dependências root
+npm install
+
+# Instalar dependências do frontend
+cd frontend && npm install
+
+# Instalar dependências do backend
+cd ../backend && npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 2. Configurar Variáveis de Ambiente
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+No `frontend/.env.local`, adicione:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```env
+# Banco de dados PostgreSQL
+DATABASE_URL=postgresql://user:password@localhost:5432/highelo_booster
 
-## Learn More
+# Auth e API
+NEXT_PUBLIC_API_URL=http://localhost:3000
+JWT_SECRET=seu_jwt_secret_super_seguro
 
-To learn more about Next.js, take a look at the following resources:
+# Asaas (Pagamentos via PIX)
+ASAAS_API_KEY=sua_chave_asaas
+ASAAS_WEBHOOK_TOKEN=seu_token_webhook
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+# Email (se usar)
+SMTP_HOST=seu_smtp_host
+SMTP_PORT=587
+SMTP_USER=seu_email
+SMTP_PASS=sua_senha
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### 3. Setup do Banco de Dados
 
-## Deploy on Vercel
+```bash
+cd frontend
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+# Criar banco e aplicar migrations
+npm run prisma:migrate:dev
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+# (Opcional) Abrir Prisma Studio para visualizar dados
+npm run prisma:studio
+```
+
+## 🚀 Como Executar
+
+### Desenvolvimento - Todos os serviços
+
+```bash
+# Na raiz do projeto
+npm run dev
+```
+
+Isso inicia simultaneamente:
+- **Frontend**: http://localhost:3000
+- **Backend**: http://localhost:3001
+
+### Desenvolvimento - Separadamente
+
+```bash
+# Terminal 1 - Frontend
+npm run dev:frontend
+
+# Terminal 2 - Backend
+npm run dev:backend
+```
+
+### Produção
+
+```bash
+# Build frontend
+cd frontend && npm run build && npm start
+
+# No outro terminal
+# cd backend && npm start
+```
+
+## 📁 Estrutura do Projeto
+
+### Frontend (`/frontend`)
+
+```
+app/
+├── page.tsx                          # Landing page
+├── login/page.tsx                   # Login de usuários
+├── dashboard/                       # Dashboard do usuário
+├── admin/page.tsx                   # Admin dashboard
+├── checkout/[orderId]/page.tsx      # Página de checkout
+├── contato/page.tsx                 # Formulário de contato
+├── elojob-lol/page.tsx             # Serviço ELO Job LOL
+├── elojob-valorant/page.tsx        # Serviço ELO Job Valorant
+├── duojob-lol/page.tsx             # Serviço Duo Job LOL
+├── duojob-valorant/page.tsx        # Serviço Duo Job Valorant
+├── api/                            # API Routes (Next.js)
+│   ├── auth/                       # Autenticação
+│   │   ├── login/route.ts
+│   │   ├── register/route.ts
+│   │   ├── logout/route.ts
+│   │   └── session/route.ts
+│   ├── orders/                     # Gerenciamento de pedidos
+│   ├── payments/                   # Integração Asaas
+│   ├── quote/                      # Gerador de cotações
+│   ├── contact/                    # Leads de contato
+│   └── admin/                      # Endpoints admin
+├── _components/                    # Componentes React
+│   ├── landing-page.tsx
+│   ├── login-page-client.tsx
+│   ├── admin-dashboard-client.tsx
+│   ├── checkout-page-client.tsx
+│   ├── site-header.tsx
+│   └── site-footer.tsx
+└── lib/
+    ├── admin/                      # Tipos admin
+    └── server/                     # Funções servidor
+        ├── db.ts                   # Cliente Prisma
+        ├── auth.ts                 # Lógica autenticação
+        ├── orders.ts               # Lógica pedidos
+        ├── payments.ts             # Lógica pagamentos
+        ├── quotes.ts               # Lógica cotações
+        └── validation.ts           # Validações
+```
+
+### Backend (`/backend`)
+
+```
+index.js                            # Servidor Express
+Endpoints demo para testes
+```
+
+## 🔄 Fluxos Principais
+
+### 1. **Fluxo de Registro e Login**
