@@ -1,0 +1,131 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String    @id @db.Uuid
+  name         String
+  email        String    @unique
+  game         String
+  passwordHash String    @map("password_hash")
+  passwordSalt String    @map("password_salt")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  sessions     Session[]
+  orders       Order[]
+  payments     Payment[]
+
+  @@map("app_users")
+}
+
+model Session {
+  tokenHash String   @id @map("token_hash")
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+
+  @@index([userId], map: "app_sessions_user_id_idx")
+  @@index([expiresAt], map: "app_sessions_expires_at_idx")
+  @@map("app_sessions")
+}
+
+model ContactLead {
+  id        String   @id @db.Uuid
+  name      String
+  whatsapp  String
+  game      String
+  service   String
+  message   String
+  status    String   @default("new")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([createdAt], map: "contact_leads_created_at_idx")
+  @@map("contact_leads")
+}
+
+model Quote {
+  id               String   @id @db.Uuid
+  serviceKey       String   @map("service_key")
+  game             String
+  currentTier      String   @map("current_tier")
+  currentDivision  String   @map("current_division")
+  currentLabel     String   @map("current_label")
+  targetTier       String   @map("target_tier")
+  targetDivision   String   @map("target_division")
+  targetLabel      String   @map("target_label")
+  queueValue       String   @map("queue_value")
+  queueLabel       String   @map("queue_label")
+  couponCode       String?  @map("coupon_code")
+  couponApplied    Boolean  @default(false) @map("coupon_applied")
+  invalidSelection Boolean  @default(false) @map("invalid_selection")
+  steps            Int      @default(0)
+  subtotal         Decimal  @db.Decimal(10, 2)
+  discount         Decimal  @db.Decimal(10, 2)
+  discountRate     Decimal  @map("discount_rate") @db.Decimal(5, 4)
+  total            Decimal  @db.Decimal(10, 2)
+  sourcePath       String?  @map("source_path")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  order            Order?
+
+  @@index([serviceKey], map: "quotes_service_key_idx")
+  @@index([createdAt], map: "quotes_created_at_idx")
+  @@map("quotes")
+}
+
+model Order {
+  id            String    @id @db.Uuid
+  quoteId       String    @unique @map("quote_id") @db.Uuid
+  quote         Quote     @relation(fields: [quoteId], references: [id], onDelete: Restrict)
+  userId        String?   @map("user_id") @db.Uuid
+  user          User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  serviceKey    String    @map("service_key")
+  game          String
+  status        String    @default("pending")
+  customerName  String?   @map("customer_name")
+  customerEmail String?   @map("customer_email")
+  customerPhone String?   @map("customer_phone")
+  sourcePath    String?   @map("source_path")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  payments      Payment[]
+
+  @@index([userId], map: "orders_user_id_idx")
+  @@index([quoteId], map: "orders_quote_id_idx")
+  @@index([createdAt], map: "orders_created_at_idx")
+  @@map("orders")
+}
+
+model Payment {
+  id                 String    @id @db.Uuid
+  orderId            String    @map("order_id") @db.Uuid
+  order              Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  userId             String?   @map("user_id") @db.Uuid
+  user               User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  provider           String
+  billingType        String    @default("PIX") @map("billing_type")
+  status             String    @default("pending")
+  amount             Decimal   @db.Decimal(10, 2)
+  payerName          String    @map("payer_name")
+  payerEmail         String    @map("payer_email")
+  payerCpfCnpj       String    @map("payer_cpf_cnpj")
+  payerPhone         String?   @map("payer_phone")
+  providerCustomerId String?   @map("provider_customer_id")
+  providerPaymentId  String?   @unique @map("provider_payment_id")
+  pixCode            String?   @map("pix_code") @db.Text
+  pixQrCodeBase64    String?   @map("pix_qr_code_base64") @db.Text
+  pixExpiresAt       DateTime? @map("pix_expires_at") @db.Timestamptz(6)
+  paidAt             DateTime? @map("paid_at") @db.Timestamptz(6)
+  lastWebhookEvent   String?   @map("last_webhook_event")
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([orderId], map: "payments_order_id_idx")
+  @@index([userId], map: "payments_user_id_idx")
+  @@index([status], map: "payments_status_idx")
+  @@index([createdAt], map: "payments_created_at_idx")
+  @@map("payments")
+}
